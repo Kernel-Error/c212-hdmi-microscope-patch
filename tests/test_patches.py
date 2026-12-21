@@ -67,9 +67,12 @@ def test_telnetd_removed_and_kept():
 
 def test_gui_variant():
     t = make_tree()
-    patches.patch_mm_sh(t, True, "F200")
-    assert b"/opt/qt_app -qws -F200 &" in t.read("mm.sh")
-    for bad in ("113", "F1 &; reboot", "F"):
+    patches.patch_mm_sh(t, True, "C212")
+    assert b"/opt/qt_app -qws -C212 &" in t.read("mm.sh")
+    # a second run must still find the (already changed) start line
+    patches.patch_mm_sh(t, True, "L112")
+    assert b"/opt/qt_app -qws -L112 &" in t.read("mm.sh")
+    for bad in ("113", "F1 &; reboot", "F", "X212", "F1134"):
         with pytest.raises(PatchError):
             patches.patch_mm_sh(make_tree(), True, bad)
 

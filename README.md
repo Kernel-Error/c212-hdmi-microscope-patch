@@ -62,7 +62,7 @@ Options of `build`:
 | `--root-password ''` | root password, default empty. Other values are hashed with `openssl passwd -6` |
 | `--keep-root-password` | do not touch `/etc/shadow` |
 | `--keep-telnetd` | keep the `telnetd` line in `/mm.sh` (default: removed) |
-| `--gui-variant F113` | GUI flag passed to `qt_app` (default unchanged) |
+| `--gui-variant F113` | GUI flag passed to `qt_app`, one of C112 C113 C212 C213 C312 C313 C314 F106 F112 F113 L106 L112 L113 L116 (default F113 = unchanged) |
 | `--app-version 150` | value of `version` in `/opt/app_conf.ini` (default unchanged) |
 | `--logo FILE.jpg` | new boot logo, baseline JPEG, at most 1 MiB (original: 1920x1080) |
 | `--dry-run` | apply patches in memory only, print the change list |

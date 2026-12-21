@@ -56,7 +56,8 @@ def patch_mm_sh(tree: Tree, keep_telnetd: bool, gui_variant: str) -> list[dict]:
     path = "mm.sh"
     if path not in tree:
         raise PatchError("/mm.sh not found")
-    if not re.fullmatch(r"F[A-Za-z0-9_]{1,15}", gui_variant):
+    # flags known to qt_app v1.5.0: C112 C113 C212 C213 C312 C313 C314 F106 F112 F113 L106 L112 L113 L116
+    if not re.fullmatch(r"[CFL][0-9]{3}", gui_variant):
         raise PatchError(f"invalid GUI variant {gui_variant!r}")
     lines = tree.read(path).decode("utf-8").split("\n")
     report: list[dict] = []
@@ -66,7 +67,7 @@ def patch_mm_sh(tree: Tree, keep_telnetd: bool, gui_variant: str) -> list[dict]:
         if not keep_telnetd and line.strip() == "telnetd":
             report.append({"patch": "telnetd-removed"})
             continue
-        m = re.match(r"^(/opt/qt_app -qws )-(F\w+)(.*)$", line)
+        m = re.match(r"^(/opt/qt_app -qws )-([A-Z]\w+)(.*)$", line)
         if m:
             found_gui = True
             new = f"{m.group(1)}-{gui_variant}{m.group(3)}"
