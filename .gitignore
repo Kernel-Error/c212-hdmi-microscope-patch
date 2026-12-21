@@ -1,0 +1,9 @@
+*.bin
+*.jffs2
+build/
+extracted/
+dumps/
+__pycache__/
+.venv/
+.pytest_cache/
+*.egg-info/

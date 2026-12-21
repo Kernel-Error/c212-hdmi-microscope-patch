@@ -1,0 +1,15 @@
+[project]
+name = "c212patch"
+version = "0.1.0"
+description = "Patch tool for the C212 HDMI microscope camera SPI flash dump"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+
+[project.scripts]
+c212patch = "c212patch.cli:main"
+
+[tool.setuptools]
+packages = ["c212patch"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
