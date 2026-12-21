@@ -88,3 +88,12 @@ def test_dry_run(dump_path, capsys):
     assert main(["build", dump_path, "--dry-run"]) == 0
     rep = json.loads(capsys.readouterr().out)
     assert rep["dry_run"] and {"patch": "telnetd-removed"} in rep["changes"]
+
+
+def test_real_dump_has_no_crc_failures(dump_bytes):
+    from c212patch.jffs2 import parse_jffs2
+
+    st = {}
+    parse_jffs2(dump_bytes[v.ROOTFS_OFF : v.ROOTFS_OFF + v.ROOTFS_SIZE], stats=st)
+    assert st["inode_ok"] > 1000 and st["dirent_ok"] > 100
+    assert st["inode_crc_fail"] == 0 and st["dirent_crc_fail"] == 0

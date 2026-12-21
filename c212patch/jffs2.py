@@ -104,7 +104,11 @@ def _decode_dev(data: bytes) -> int:
 
 
 def scan(image: bytes, erase_size: int = ERASE_SIZE):
-    """Yield (nodetype, header_offset, totlen) for valid, non obsolete nodes."""
+    """Yield (nodetype, header_offset, totlen) for live nodes with a valid header CRC.
+
+    Like the Linux driver the header CRC is computed with the ACCURATE bit forced
+    on, so obsolete nodes (bit cleared) still validate and are skipped as a whole.
+    """
     size = len(image)
     ofs = 0
     while ofs + 12 <= size:
@@ -120,7 +124,8 @@ def scan(image: bytes, erase_size: int = ERASE_SIZE):
             ofs += 4
             continue
         _m, ntype, totlen, hcrc = _HDR.unpack_from(image, ofs)
-        if jffs2_crc(image[ofs : ofs + 8]) != hcrc or totlen < 12 or ofs + totlen > size:
+        hdr = struct.pack("<HHI", MAGIC, ntype | NODE_ACCURATE, totlen)
+        if jffs2_crc(hdr) != hcrc or totlen < 12 or ofs + totlen > size:
             ofs += 4
             continue
         if ntype & NODE_ACCURATE:
@@ -128,20 +133,53 @@ def scan(image: bytes, erase_size: int = ERASE_SIZE):
         ofs += (totlen + 3) & ~3
 
 
-def parse_jffs2(image: bytes, erase_size: int = ERASE_SIZE) -> Tree:
+def _check_name(name: bytes) -> None:
+    if not name or name in (b".", b"..") or b"/" in name or b"\0" in name:
+        raise JFFS2Error(f"unsafe directory entry name {name!r}")
+
+
+def parse_jffs2(image: bytes, erase_size: int = ERASE_SIZE, stats: dict | None = None) -> Tree:
+    """Parse a JFFS2 image. ``stats`` (optional) receives node/CRC counters."""
+    if stats is None:
+        stats = {}
+    for k in ("inode_ok", "dirent_ok", "inode_crc_fail", "dirent_crc_fail"):
+        stats[k] = 0
     inodes: dict[int, list[_InodeNode]] = {}
     dirents: dict[tuple[int, bytes], _Dirent] = {}
-    for ntype, ofs, _totlen in scan(image, erase_size):
+    for ntype, ofs, totlen in scan(image, erase_size):
         if ntype == NODE_DIRENT:
-            pino, ver, ino, _mc, nsize, typ, _ncrc, _nmcrc = _DIRENT.unpack_from(image, ofs + 12)
+            if totlen < 40:
+                stats["dirent_crc_fail"] += 1
+                continue
+            pino, ver, ino, _mc, nsize, typ, ncrc, nmcrc = _DIRENT.unpack_from(image, ofs + 12)
+            if (
+                40 + nsize > totlen
+                or jffs2_crc(image[ofs : ofs + 32]) != ncrc
+                or jffs2_crc(image[ofs + 40 : ofs + 40 + nsize]) != nmcrc
+            ):
+                stats["dirent_crc_fail"] += 1
+                continue
+            stats["dirent_ok"] += 1
             name = bytes(image[ofs + 40 : ofs + 40 + nsize])
+            _check_name(name)
             key = (pino, name)
             cur = dirents.get(key)
             if cur is None or ver > cur.version:
                 dirents[key] = _Dirent(ver, ino, typ)
         elif ntype == NODE_INODE:
+            if totlen < 68:
+                stats["inode_crc_fail"] += 1
+                continue
             (ino, ver, mode, uid, gid, isize, _at, mtime, _ct, offset, csize, dsize,
-             compr, _ucompr, _flags, _dcrc, _ncrc) = _INODE.unpack_from(image, ofs + 12)
+             compr, _ucompr, _flags, dcrc, ncrc) = _INODE.unpack_from(image, ofs + 12)
+            if (
+                68 + csize > totlen
+                or jffs2_crc(image[ofs : ofs + 60]) != ncrc
+                or jffs2_crc(image[ofs + 68 : ofs + 68 + csize]) != dcrc
+            ):
+                stats["inode_crc_fail"] += 1
+                continue
+            stats["inode_ok"] += 1
             cdata = bytes(image[ofs + 68 : ofs + 68 + csize])
             inodes.setdefault(ino, []).append(
                 _InodeNode(ver, mode, uid, gid, isize, mtime, offset, dsize, compr, cdata)
