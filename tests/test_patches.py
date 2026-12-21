@@ -102,3 +102,9 @@ def test_gui_variant_allowlist_complete():
         t = make_tree()
         patches.patch_mm_sh(t, True, var)
         assert f"-qws -{var} &".encode() in t.read("mm.sh")
+
+
+def test_password_with_newline_or_colon_rejected():
+    for bad in ("a\nb", "a\rb", "a:b", "a\0b"):
+        with pytest.raises(PatchError):
+            patches.patch_shadow(make_tree(), bad)

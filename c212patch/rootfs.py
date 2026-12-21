@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -43,6 +44,9 @@ def stage_main(spec_path: str) -> int:
         spec = json.load(fh)
     with open(spec["dump"], "rb") as fh:
         dump = fh.read()
+    if hashlib.sha256(dump).hexdigest() != spec["dump_sha256"]:
+        print("error: dump changed between verification and rootfs build", file=sys.stderr)
+        return 3
     opts = Options(**spec["options"])
     tree, report = patched_tree(dump, opts)
     run_mkfs(tree, spec["out"], spec["workdir"])
@@ -51,13 +55,21 @@ def stage_main(spec_path: str) -> int:
     return 0
 
 
-def build_rootfs(dump_path: str, opts: Options) -> tuple[bytes, list[dict]]:
+def build_rootfs(
+    dump_path: str, opts: Options, dump_sha256: str | None = None
+) -> tuple[bytes, list[dict]]:
+    """``dump_sha256`` is the digest of the dump bytes the caller verified; the
+    fakeroot child re-reads the file and aborts when it does not match."""
+    if dump_sha256 is None:
+        with open(dump_path, "rb") as fh:
+            dump_sha256 = hashlib.sha256(fh.read()).hexdigest()
     for tool in ("fakeroot", "mkfs.jffs2"):
         if shutil.which(tool) is None:
             raise PatchError(f"required tool not found in PATH: {tool}")
     with tempfile.TemporaryDirectory(prefix="c212patch-") as work:
         spec = {
             "dump": os.path.abspath(dump_path),
+            "dump_sha256": dump_sha256,
             "options": asdict(opts),
             "out": os.path.join(work, "rootfs.jffs2"),
             "report": os.path.join(work, "report.json"),

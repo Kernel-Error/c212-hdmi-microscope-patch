@@ -72,3 +72,15 @@ def test_small_file_refused(tmp_path):
     p = tmp_path / "x.bin"
     p.write_bytes(b"abc")
     assert main(["check", str(p)]) == 2
+
+
+def test_stage_aborts_on_dump_mismatch(tmp_path):
+    import json
+
+    from c212patch import rootfs
+
+    d = tmp_path / "d.bin"
+    d.write_bytes(b"abc")
+    spec = tmp_path / "spec.json"
+    spec.write_text(json.dumps({"dump": str(d), "dump_sha256": "0" * 64, "options": {}}))
+    assert rootfs.stage_main(str(spec)) == 3

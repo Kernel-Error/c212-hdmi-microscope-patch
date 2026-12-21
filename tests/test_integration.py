@@ -97,3 +97,69 @@ def test_real_dump_has_no_crc_failures(dump_bytes):
     parse_jffs2(dump_bytes[v.ROOTFS_OFF : v.ROOTFS_OFF + v.ROOTFS_SIZE], stats=st)
     assert st["inode_ok"] > 1000 and st["dirent_ok"] > 100
     assert st["inode_crc_fail"] == 0 and st["dirent_crc_fail"] == 0
+
+
+def test_refuses_to_overwrite_input(dump_path, tmp_path, capsys):
+    link = tmp_path / "link.bin"
+    link.symlink_to(dump_path)
+    for target in (dump_path, str(link)):
+        assert main(["build", dump_path, "-o", target, "--force"]) == 2
+        assert "input dump" in capsys.readouterr().err
+
+
+def test_refuses_existing_output_without_force(dump_path, tmp_path, capsys):
+    out = tmp_path / "o.bin"
+    out.write_bytes(b"keep")
+    assert main(["build", dump_path, "-o", str(out)]) == 2
+    assert "--force" in capsys.readouterr().err
+    assert out.read_bytes() == b"keep"
+    side = tmp_path / "p.bin.sha256"
+    side.write_text("keep")
+    assert main(["build", dump_path, "-o", str(tmp_path / "p.bin")]) == 2
+    assert side.read_text() == "keep"
+
+
+@requires_jffs2_tools
+def test_force_overwrites(dump_path, tmp_path):
+    out = tmp_path / "o.bin"
+    out.write_bytes(b"old")
+    assert main(["build", dump_path, "-o", str(out), "--force"]) == 0
+    assert out.stat().st_size == v.FLASH_SIZE
+
+
+def test_telnet_warning(dump_path, capsys):
+    assert main(["build", dump_path, "--dry-run", "--keep-telnetd"]) == 0
+    assert "unauthenticated root shell" in capsys.readouterr().err
+    assert main(["build", dump_path, "--dry-run", "--keep-telnetd", "--root-password", "x"]) == 0
+    assert "unauthenticated" not in capsys.readouterr().err
+    assert main(["build", dump_path, "--dry-run"]) == 0
+    assert "unauthenticated" not in capsys.readouterr().err
+
+
+def test_password_file(dump_path, tmp_path, capsys):
+    f = tmp_path / "pw"
+    f.write_text("s3cret\nsecond line\n")
+    assert main(["build", dump_path, "--dry-run", "--root-password-file", str(f)]) == 0
+    assert {"patch": "root-password", "mode": "set"} in json.loads(capsys.readouterr().out)["changes"]
+
+
+def test_password_newline_rejected(dump_path):
+    with pytest.raises(SystemExit, match="newline"):
+        main(["build", dump_path, "--dry-run", "--root-password", "a\nb"])
+
+
+def test_password_options_exclusive(dump_path, tmp_path):
+    f = tmp_path / "pw"
+    f.write_text("x\n")
+    with pytest.raises(SystemExit):
+        main(["build", dump_path, "--dry-run", "--root-password", "a", "--root-password-file", str(f)])
+
+
+def test_password_prompt(dump_path, monkeypatch, capsys):
+    answers = iter(["pw1", "pw1"])
+    monkeypatch.setattr("getpass.getpass", lambda prompt="": next(answers))
+    assert main(["build", dump_path, "--dry-run", "--root-password-prompt"]) == 0
+    answers = iter(["pw1", "other"])
+    monkeypatch.setattr("getpass.getpass", lambda prompt="": next(answers))
+    with pytest.raises(SystemExit):
+        main(["build", dump_path, "--dry-run", "--root-password-prompt"])

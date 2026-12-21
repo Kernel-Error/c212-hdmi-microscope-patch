@@ -28,6 +28,11 @@ class Options:
     app_version: int | None = None
 
 
+def check_password(password: str) -> None:
+    if any(c in password for c in "\n\r\0:"):
+        raise PatchError("password must not contain newline, NUL or ':' characters")
+
+
 def hash_password(password: str) -> str:
     """sha512crypt hash via ``openssl passwd -6`` (password via stdin)."""
     try:
@@ -44,6 +49,7 @@ def hash_password(password: str) -> str:
 
 
 def patch_shadow(tree: Tree, password: str) -> dict:
+    check_password(password)
     path = "etc/shadow"
     if path not in tree:
         raise PatchError("/etc/shadow not found")
