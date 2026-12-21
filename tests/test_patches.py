@@ -72,7 +72,7 @@ def test_gui_variant():
     # a second run must still find the (already changed) start line
     patches.patch_mm_sh(t, True, "L112")
     assert b"/opt/qt_app -qws -L112 &" in t.read("mm.sh")
-    for bad in ("113", "F1 &; reboot", "F", "X212", "F1134"):
+    for bad in ("113", "F1 &; reboot", "F", "X212", "F1134", "F114", "C111", "L117", "f113"):
         with pytest.raises(PatchError):
             patches.patch_mm_sh(make_tree(), True, bad)
 
@@ -94,3 +94,11 @@ def test_keep_root_password_option():
     t = make_tree()
     patches.apply_patches(t, Options(root_password=None))
     assert t.read("etc/shadow") == SHADOW
+
+
+def test_gui_variant_allowlist_complete():
+    assert len(patches.GUI_VARIANTS) == 14 and "F113" in patches.GUI_VARIANTS
+    for var in patches.GUI_VARIANTS:
+        t = make_tree()
+        patches.patch_mm_sh(t, True, var)
+        assert f"-qws -{var} &".encode() in t.read("mm.sh")

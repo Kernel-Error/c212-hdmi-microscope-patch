@@ -13,6 +13,13 @@ class PatchError(Exception):
     pass
 
 
+# flags known to qt_app v1.5.0
+GUI_VARIANTS = (
+    "C112", "C113", "C212", "C213", "C312", "C313", "C314",
+    "F106", "F112", "F113", "L106", "L112", "L113", "L116",
+)
+
+
 @dataclass
 class Options:
     root_password: str | None = ""  # '' = empty, None = leave unchanged
@@ -56,9 +63,10 @@ def patch_mm_sh(tree: Tree, keep_telnetd: bool, gui_variant: str) -> list[dict]:
     path = "mm.sh"
     if path not in tree:
         raise PatchError("/mm.sh not found")
-    # flags known to qt_app v1.5.0: C112 C113 C212 C213 C312 C313 C314 F106 F112 F113 L106 L112 L113 L116
-    if not re.fullmatch(r"[CFL][0-9]{3}", gui_variant):
-        raise PatchError(f"invalid GUI variant {gui_variant!r}")
+    if gui_variant not in GUI_VARIANTS:
+        raise PatchError(
+            f"invalid GUI variant {gui_variant!r}, known: {' '.join(GUI_VARIANTS)}"
+        )
     lines = tree.read(path).decode("utf-8").split("\n")
     report: list[dict] = []
     out: list[str] = []

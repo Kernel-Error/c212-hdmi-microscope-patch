@@ -98,7 +98,9 @@ def check_logo(data: bytes) -> dict:
     if info["progressive"]:
         raise ImageError("progressive JPEG is not supported by the boot loader; save as baseline")
     if (info["width"], info["height"]) != (1920, 1080):
-        info["warnings"].append(f"logo is {info['width']}x{info['height']}, original is 1920x1080")
+        raise ImageError(
+            f"logo is {info['width']}x{info['height']}, the boot loader needs exactly 1920x1080"
+        )
     return info
 
 

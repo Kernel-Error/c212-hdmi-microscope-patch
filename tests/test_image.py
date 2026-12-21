@@ -45,7 +45,10 @@ def test_wrong_dump_size():
 def test_logo_checks():
     info = image.check_logo(jpeg())
     assert (info["width"], info["height"]) == (1920, 1080) and not info["warnings"]
-    assert image.check_logo(jpeg(640, 480))["warnings"]
+    with pytest.raises(image.ImageError, match="1920x1080"):
+        image.check_logo(jpeg(640, 480))
+    with pytest.raises(image.ImageError, match="1920x1080"):
+        image.check_logo(jpeg(1080, 1920))
     with pytest.raises(image.ImageError):
         image.check_logo(jpeg(pad=v.LOGO_SIZE))
     with pytest.raises(image.ImageError):
