@@ -178,7 +178,7 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--keep-root-password", action="store_true", help="do not touch /etc/shadow")
     b.add_argument("--logo", help="replacement boot logo (JPEG, at most 1 MiB)")
     b.add_argument("--keep-telnetd", action="store_true", help="keep the telnetd start in /mm.sh")
-    b.add_argument("--gui-variant", default="F113", help="GUI flag passed to qt_app (default F113)")
+    b.add_argument("--gui-variant", default="L116", help="GUI flag passed to qt_app (default L116 = menu with measuring tools; F113 = stock menu)")
     b.add_argument("--app-version", type=int, help="value for version in /opt/app_conf.ini (default: unchanged)")
     b.add_argument("--force", action="store_true", help="overwrite existing output files")
     b.add_argument("--dry-run", action="store_true", help="apply patches in memory only")

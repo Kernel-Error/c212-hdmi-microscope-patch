@@ -108,3 +108,10 @@ def test_password_with_newline_or_colon_rejected():
     for bad in ("a\nb", "a\rb", "a:b", "a\0b"):
         with pytest.raises(PatchError):
             patches.patch_shadow(make_tree(), bad)
+
+
+def test_default_gui_variant_is_l116():
+    assert patches.Options().gui_variant == "L116"
+    t = make_tree()
+    patches.patch_mm_sh(t, False, patches.Options().gui_variant)
+    assert t.read("mm.sh").endswith(b"/opt/qt_app -qws -L116 &\n")

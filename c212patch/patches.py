@@ -24,7 +24,7 @@ GUI_VARIANTS = (
 class Options:
     root_password: str | None = ""  # '' = empty, None = leave unchanged
     keep_telnetd: bool = False
-    gui_variant: str = "F113"
+    gui_variant: str = "L116"
     app_version: int | None = None
 
 

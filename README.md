@@ -64,7 +64,7 @@ Options of `build`:
 | `--root-password-prompt` | ask for the password (twice) |
 | `--keep-root-password` | do not touch `/etc/shadow` |
 | `--keep-telnetd` | keep the `telnetd` line in `/mm.sh` (default: removed). With an empty root password this prints a warning: `/mm.sh` configures `eth0` (192.168.1.243), on a board with an RJ45 jack that is an unauthenticated root shell |
-| `--gui-variant F113` | GUI flag passed to `qt_app`, one of C112 C113 C212 C213 C312 C313 C314 F106 F112 F113 L106 L112 L113 L116 (default F113 = unchanged) |
+| `--gui-variant L116` | GUI flag passed to `qt_app`, one of C112 C113 C212 C213 C312 C313 C314 F106 F112 F113 L106 L112 L113 L116 (default L116 = menu with measuring tools; `F113` keeps the stock menu) |
 | `--app-version 150` | value of `version` in `/opt/app_conf.ini` (default unchanged) |
 | `--logo FILE.jpg` | new boot logo: baseline JPEG, exactly 1920x1080, at most 1 MiB |
 | `--force` | overwrite existing output files (never allowed for the input dump) |
@@ -77,11 +77,11 @@ Existing output files are not overwritten without `--force`.
 
 `qt_app` picks its menu layout from a command line flag. Tested live on C212_MAIN_V1.4:
 
-- `F113`: the stock menu (default, unchanged).
+- `F113`: the stock menu (use `--gui-variant F113` to keep it).
 - `C212`: adds MeasureTools (calibration, line, angle, circle, rect, ...), Scale in mm, Custom Template
   and an AF block (useless without a motorized lens). Keeps the WDR checkbox, no Scene.
 - `L116`: MeasureTools including a text tool, Scale, Custom Template, no AF block, Scene, CAC,
-  colour temperature, AWB/AE buttons, no WDR checkbox. Recommended for soldering work: `--gui-variant L116`.
+  colour temperature, AWB/AE buttons, no WDR checkbox. Default of this tool, recommended for soldering work.
 
 The other flags are untested. The version label changes with the flag (1.5.0f / 1.5.0ca / 1.5.0).
 
